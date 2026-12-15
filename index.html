@@ -1,1 +1,383 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KITT Scanner</title><style>*{box-sizing:border-box}body{margin:0;background:#08090b;color:#c2c6cc;font:15px system-ui,sans-serif;min-height:100dvh;display:grid;place-items:center}main{width:min(900px,96vw);padding:24px}header{display:flex;justify-content:space-between;align-items:center;letter-spacing:.18em;font-size:11px;color:#838990}h1{font-size:25px;letter-spacing:.22em;color:#ddd;margin:8px 0 30px}.housing{padding:22px 15px;background:linear-gradient(#292c30,#08090b 20%,#050506 80%,#33363a);border:1px solid #383b40;border-radius:10px;box-shadow:0 12px 40px #000,inset 0 0 10px #000}.track{display:flex;gap:4px;background:#020202;padding:8px;border-radius:5px;overflow:hidden}.lamp{flex:1;height:clamp(35px,8vw,70px);border-radius:3px;background:#180707;position:relative}.lamp:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 3px,#0003 4px 5px);border-radius:inherit}section{margin-top:30px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:20px}label{display:block;font-size:12px;letter-spacing:.08em}output{float:right;color:#fff}input[type=range]{width:100%;accent-color:#c23c3c;margin-top:12px}input[type=color]{width:100%;height:36px;background:#17191c;border:1px solid #444;margin-top:8px}button{background:#17191c;color:#ddd;border:1px solid #444;border-radius:6px;padding:12px;cursor:pointer}footer{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}footer button{flex:1}body.display main{width:100%;padding:12px}body.display header,body.display h1,body.display section,body.display footer{display:none}body.display .housing{border:none;box-shadow:none}body.display .lamp{height:clamp(40px,12vw,120px)}body.display{cursor:pointer}</style></head><body><main><header><span>KNIGHT INDUSTRIES</span><span id="status">● ACTIVE</span></header><h1>K.I.T.T. / SCANNER</h1><div class="housing"><div class="track" id="track"></div></div><section><label>COLOR<input id="color" type="color" value="#ff0015"></label><label>SPEED <output id="sv"></output><input id="speed" type="range" min="0.5" max="4" step="0.1" value="1.3"></label><label>AFTERGLOW <output id="tv"></output><input id="tail" type="range" min="60" max="650" step="10" value="230"></label><label>BRIGHTNESS <output id="bv"></output><input id="bright" type="range" min="10" max="100" value="100"></label></section><footer><button id="power">STOP</button><button id="reset">KITT RED / RESET</button><button id="full">DISPLAY MODE</button></footer></main><script>const $=id=>document.getElementById(id),n=8,lamps=[],levels=Array(n).fill(0);for(let i=0;i<n;i++){let e=document.createElement('div');e.className='lamp';$('track').append(e);lamps.push(e)}let pos=0,dir=1,last=performance.now(),running=true;function render(now){let dt=Math.min((now-last)/1000,.05);last=now;let speed=+$('speed').value,tail=+$('tail').value/1000,bright=+$('bright').value/100,c=$('color').value,r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);if(running){pos+=dir*dt*speed*(n-1);if(pos>n-1){pos=2*(n-1)-pos;dir=-1}if(pos<0){pos=-pos;dir=1}}for(let i=0;i<n;i++){let target=running?Math.max(0,1-Math.abs(i-pos)):0;levels[i]=Math.max(target,levels[i]*Math.exp(-dt/tail*2.5));let v=levels[i]*bright;lamps[i].style.background=`rgb(${Math.round(r*(.035+.965*v))},${Math.round(g*(.035+.965*v))},${Math.round(b*(.035+.965*v))})`;lamps[i].style.boxShadow=`0 0 ${v*24}px rgba(${r},${g},${b},${v*.9}),inset 0 0 8px #0005`} $('sv').value=speed.toFixed(1)+' 往復片道/s';$('sv').value=(1/speed).toFixed(2)+' s / 片道';$('tv').value=$('tail').value+' ms';$('bv').value=$('bright').value+'%';requestAnimationFrame(render)}$('power').onclick=()=>{running=!running;$('power').textContent=running?'STOP':'START';$('status').textContent=running?'● ACTIVE':'○ STANDBY'};$('reset').onclick=()=>{$('color').value='#ff0015';$('speed').value='1.3';$('tail').value='230';$('bright').value='100'};$('full').onclick=()=>document.body.classList.add('display');document.body.addEventListener('click',e=>{if(document.body.classList.contains('display')&&e.target!==$('full'))document.body.classList.remove('display')});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('display')});requestAnimationFrame(render);</script></body></html>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KITT Scanner</title>
+<style>
+  * { box-sizing: border-box; }
+  :root{
+    --ui-bg:#08090b;
+    --ui-panel:#111317;
+    --ui-text:#d4d7dc;
+    --ui-sub:#7e858f;
+  }
+  body{
+    margin:0;
+    background:var(--ui-bg);
+    color:var(--ui-text);
+    font:15px system-ui,sans-serif;
+    min-height:100dvh;
+    display:grid;
+    place-items:center;
+  }
+  main{
+    width:min(920px,96vw);
+    padding:24px;
+  }
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    letter-spacing:.18em;
+    font-size:11px;
+    color:var(--ui-sub);
+    margin-bottom:8px;
+  }
+  h1{
+    font-size:24px;
+    letter-spacing:.22em;
+    margin:10px 0 28px;
+    color:#e2e3e6;
+  }
+
+  .nose{
+    padding:28px 18px 22px;
+    border-radius:14px;
+    background:
+      linear-gradient(180deg,#2b2f34 0%,#111317 14%,#070809 55%,#1d2126 100%);
+    border:1px solid #343942;
+    box-shadow:
+      0 18px 50px rgba(0,0,0,.65),
+      inset 0 1px 0 rgba(255,255,255,.06),
+      inset 0 -8px 18px rgba(0,0,0,.55);
+    position:relative;
+  }
+  .scanner-wrap{
+    position:relative;
+    max-width:760px;
+    margin:0 auto;
+    padding:10px 34px;
+  }
+
+  /* 左右の切れ込みっぽい黒い開口 */
+  .scanner-wrap::before,
+  .scanner-wrap::after{
+    content:"";
+    position:absolute;
+    top:16px;
+    width:34px;
+    height:18px;
+    background:linear-gradient(180deg,#0a0a0a,#020202);
+    border-radius:2px;
+    box-shadow:inset 0 0 8px rgba(0,0,0,.9);
+    opacity:.9;
+  }
+  .scanner-wrap::before{ left:0; clip-path:polygon(100% 0,0 50%,100% 100%); }
+  .scanner-wrap::after{ right:0; clip-path:polygon(0 0,100% 50%,0 100%); }
+
+  .scanner-slot{
+    position:relative;
+    height:30px;
+    border-radius:3px;
+    overflow:hidden;
+    background:
+      linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 26%),
+      linear-gradient(180deg,#41060d 0%, #5e0914 22%, #34040b 100%);
+    border-top:1px solid rgba(255,255,255,.12);
+    border-bottom:1px solid rgba(0,0,0,.65);
+    box-shadow:
+      inset 0 0 16px rgba(0,0,0,.55),
+      0 0 0 1px rgba(0,0,0,.3);
+  }
+
+  /* 赤いレンズ面 */
+  .scanner-slot::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 24%, rgba(255,255,255,0) 40%),
+      linear-gradient(180deg, rgba(255,70,70,.18), rgba(255,0,0,.06));
+    pointer-events:none;
+    z-index:3;
+  }
+
+  /* 下側の赤い反射 */
+  .scanner-slot::after{
+    content:"";
+    position:absolute;
+    left:4%;
+    right:4%;
+    bottom:1px;
+    height:3px;
+    background:linear-gradient(90deg, transparent, rgba(255,0,0,.65), transparent);
+    filter:blur(2px);
+    opacity:.85;
+    pointer-events:none;
+    z-index:2;
+  }
+
+  .track{
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:3px;
+    padding:0 12px;
+    position:relative;
+    z-index:1;
+  }
+
+  /* 発光源 */
+  .lamp{
+    flex:1 1 0;
+    height:15px;
+    border-radius:2px;
+    background:rgba(70,0,0,.22);
+    box-shadow:
+      inset 0 0 6px rgba(0,0,0,.6),
+      0 0 2px rgba(0,0,0,.5);
+    position:relative;
+    overflow:hidden;
+  }
+  .lamp::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0) 42%),
+      linear-gradient(90deg, rgba(255,255,255,.08), rgba(255,255,255,0) 45%, rgba(255,255,255,.08));
+    opacity:.35;
+    pointer-events:none;
+  }
+
+  section{
+    margin-top:28px;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:18px;
+  }
+  label{
+    display:block;
+    font-size:12px;
+    letter-spacing:.08em;
+    color:#c8ccd1;
+  }
+  output{
+    float:right;
+    color:#fff;
+  }
+  input[type=range]{
+    width:100%;
+    accent-color:#d13636;
+    margin-top:12px;
+  }
+  input[type=color]{
+    width:100%;
+    height:36px;
+    background:#17191c;
+    border:1px solid #444;
+    margin-top:8px;
+  }
+  button{
+    background:#17191c;
+    color:#ddd;
+    border:1px solid #444;
+    border-radius:7px;
+    padding:12px;
+    cursor:pointer;
+  }
+  footer{
+    display:flex;
+    gap:10px;
+    margin-top:24px;
+    flex-wrap:wrap;
+  }
+  footer button{ flex:1; }
+
+  body.display main{
+    width:100%;
+    padding:10px;
+  }
+  body.display header,
+  body.display h1,
+  body.display section,
+  body.display footer{
+    display:none;
+  }
+  body.display .nose{
+    border:none;
+    box-shadow:none;
+    background:transparent;
+    padding:10px 0;
+  }
+  body.display .scanner-wrap{
+    max-width:100%;
+    padding:18px 40px;
+  }
+  body.display .scanner-slot{
+    height:42px;
+  }
+  body.display .lamp{
+    height:22px;
+  }
+  body.display{
+    cursor:pointer;
+    background:#020202;
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span>KNIGHT INDUSTRIES</span>
+    <span id="status">● ACTIVE</span>
+  </header>
+
+  <h1>K.I.T.T. / KNIGHT FLASHER</h1>
+
+  <div class="nose">
+    <div class="scanner-wrap">
+      <div class="scanner-slot">
+        <div class="track" id="track"></div>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <label>
+      COLOR
+      <input id="color" type="color" value="#ff2a00">
+    </label>
+
+    <label>
+      SPEED
+      <output id="sv"></output>
+      <input id="speed" type="range" min="0.4" max="3.5" step="0.1" value="1.2">
+    </label>
+
+    <label>
+      AFTERGLOW
+      <output id="tv"></output>
+      <input id="tail" type="range" min="80" max="700" step="10" value="260">
+    </label>
+
+    <label>
+      BRIGHTNESS
+      <output id="bv"></output>
+      <input id="bright" type="range" min="10" max="100" value="100">
+    </label>
+  </section>
+
+  <footer>
+    <button id="power">STOP</button>
+    <button id="reset">KITT RED / RESET</button>
+    <button id="full">DISPLAY MODE</button>
+  </footer>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  const LAMP_COUNT = 8;
+  const lamps = [];
+  const levels = Array(LAMP_COUNT).fill(0);
+
+  for (let i = 0; i < LAMP_COUNT; i++) {
+    const el = document.createElement("div");
+    el.className = "lamp";
+    $("track").appendChild(el);
+    lamps.push(el);
+  }
+
+  let pos = 0;
+  let dir = 1;
+  let running = true;
+  let last = performance.now();
+
+  function render(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+
+    const speed = +$("speed").value;
+    const tail = +$("tail").value / 1000;
+    const bright = +$("bright").value / 100;
+    const hex = $("color").value;
+
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+
+    if (running) {
+      pos += dir * dt * speed * (LAMP_COUNT - 1);
+      if (pos > LAMP_COUNT - 1) {
+        pos = 2 * (LAMP_COUNT - 1) - pos;
+        dir = -1;
+      }
+      if (pos < 0) {
+        pos = -pos;
+        dir = 1;
+      }
+    }
+
+    for (let i = 0; i < LAMP_COUNT; i++) {
+      const target = running ? Math.max(0, 1 - Math.abs(i - pos)) : 0;
+      levels[i] = Math.max(target, levels[i] * Math.exp(-dt / tail * 2.4));
+
+      const v = levels[i] * bright;
+      const glow = 18 + v * 30;
+
+      lamps[i].style.background =
+        `linear-gradient(180deg,
+          rgba(${Math.round(r * (0.40 + 0.60 * v))},${Math.round(g * (0.40 + 0.60 * v))},${Math.round(b * (0.40 + 0.60 * v))},0.95),
+          rgba(${Math.round(r * (0.85 + 0.15 * v))},${Math.round(g * (0.85 + 0.15 * v))},${Math.round(b * (0.85 + 0.15 * v))},1)
+        )`;
+
+      lamps[i].style.boxShadow =
+        `0 0 ${glow}px rgba(${r},${g},${b},${0.32 + v * 0.7}),
+         0 0 ${glow * 0.45}px rgba(${r},${g},${b},${0.25 + v * 0.6}),
+         inset 0 0 8px rgba(255,255,255,${0.05 + v * 0.18}),
+         inset 0 0 6px rgba(0,0,0,.22)`;
+    }
+
+    $("sv").value = (1 / speed).toFixed(2) + " s / 片道";
+    $("tv").value = $("tail").value + " ms";
+    $("bv").value = $("bright").value + "%";
+
+    requestAnimationFrame(render);
+  }
+
+  $("power").onclick = () => {
+    running = !running;
+    $("power").textContent = running ? "STOP" : "START";
+    $("status").textContent = running ? "● ACTIVE" : "○ STANDBY";
+  };
+
+  $("reset").onclick = () => {
+    $("color").value = "#ff2a00";
+    $("speed").value = "1.2";
+    $("tail").value = "260";
+    $("bright").value = "100";
+  };
+
+  $("full").onclick = () => {
+    document.body.classList.add("display");
+  };
+
+  document.body.addEventListener("click", (e) => {
+    if (document.body.classList.contains("display") && e.target !== $("full")) {
+      document.body.classList.remove("display");
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      document.body.classList.remove("display");
+    }
+  });
+
+  requestAnimationFrame(render);
+</script>
+</body>
+</html>
